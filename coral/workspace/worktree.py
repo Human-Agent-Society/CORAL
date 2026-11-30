@@ -129,6 +129,7 @@ def setup_git_exclude(worktree_path: Path) -> None:
         ".claude/",
         ".codex/",
         ".cursor/",
+        ".omp/",
         ".opencode/",
         ".pi/",
         ".venv/",

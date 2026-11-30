@@ -638,6 +638,7 @@ _RUNTIME_PING_CMD: dict[str, Callable[[str, str], list[str]]] = {
     "claude_code": lambda cmd, model: [cmd, "-p", _PING_PROMPT, "--model", model],
     "codex": lambda cmd, _model: [cmd, "exec", _PING_PROMPT],
     "cursor_agent": lambda cmd, _model: [cmd, "--print", _PING_PROMPT],
+    "omp": lambda cmd, _model: [cmd, "--print", "--no-session", _PING_PROMPT],
     "opencode": lambda cmd, model: [cmd, "run", "--model", model, _PING_PROMPT],
     "pi": lambda cmd, _model: [cmd, "--print", _PING_PROMPT],
     # kiro intentionally absent — no documented non-interactive mode.
