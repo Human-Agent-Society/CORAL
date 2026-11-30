@@ -19,8 +19,11 @@ from coral.agent.runtime import (
     AgentHandle,
     apply_gateway_override,
     apply_run_as_user,
+    apply_sandbox,
+    apply_sandbox_env,
     write_coral_log_entry,
 )
+from coral.sandbox.protocol import AgentSandboxSpec
 from coral.venv_paths import venv_bin_dir
 from coral.workspace.repo import _clean_env
 
@@ -121,6 +124,7 @@ class PiAgentRuntime:
         gateway_url: str | None = None,
         gateway_api_key: str | None = None,
         run_as_user: dict[str, Any] | None = None,
+        sandbox: AgentSandboxSpec | None = None,
     ) -> AgentHandle:
         """Start a Pi agent in the given worktree."""
         agent_id_file = worktree_path / ".coral_agent_id"
@@ -170,6 +174,8 @@ class PiAgentRuntime:
         )
         cmd.append(prompt)
 
+        cmd = apply_sandbox(cmd, sandbox)
+
         logger.info(f"Starting Pi agent {agent_id} in {worktree_path}")
         logger.info(f"Command: {' '.join(cmd)}")
 
@@ -187,6 +193,8 @@ class PiAgentRuntime:
             logger.info(f"Pi agent {agent_id}: routing via gateway at {gateway_url}")
         if gateway_api_key:
             agent_env["OPENAI_API_KEY"] = gateway_api_key
+
+        apply_sandbox_env(agent_env, sandbox)
 
         # OS-user isolation: drop the agent subprocess to the unprivileged
         # user (no-op when run_as_user is None). Sets HOME so the CLI finds
