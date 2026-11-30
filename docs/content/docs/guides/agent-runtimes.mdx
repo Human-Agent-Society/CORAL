@@ -1,6 +1,6 @@
 ---
 title: Agent Runtimes
-description: Configure DeepSeek Harness, OpenCode, Cursor Agent, and Kiro as CORAL agent runtimes.
+description: Configure DeepSeek Harness, omp, OpenCode, Cursor Agent, and Kiro as CORAL agent runtimes.
 ---
 
 
@@ -11,6 +11,7 @@ CORAL works with any coding agent that can run as a subprocess. Pick the runtime
 | Claude Code     | `claude_code` (default)        | Anthropic API key         |
 | Codex           | `codex`                        | OpenAI auth               |
 | DeepSeek Harness | `dsh`                         | `DEEPSEEK_API_KEY`        |
+| omp (oh-my-pi)  | `omp` (alias: `oh-my-pi`)      | `omp` login once          |
 | OpenCode        | `opencode`                     | `opencode.json` in seed   |
 | Cursor Agent    | `cursor` (alias: `cursor_agent`) | `cursor-agent login` once |
 | Kiro            | `kiro`                         | `kiro-cli` setup          |
@@ -51,6 +52,37 @@ agents:
 ```
 
 > **Note:** The current DSH headless profile creates a fresh persisted session but does not expose its session ID or a resume argument. After a CORAL-managed restart, DSH starts a new session with a continuation prompt and recovers context from the worktree and shared `.dsh/` state.
+
+## omp (oh-my-pi)
+
+Install [omp](https://github.com/can1357/oh-my-pi), make sure `omp` is on `PATH`, and log in to a model provider once by running `omp` interactively. Then select it in the task config:
+
+```yaml
+agents:
+  runtime: omp
+  model: opus        # any model omp resolves; fuzzy names like "opus" or "gpt-5.5" work
+```
+
+CORAL invokes `omp --print --mode json --approval-mode yolo --no-tools --tools <list> --session-dir .omp/sessions <prompt>` and writes the task instructions to `AGENTS.md` at the worktree root. The shared state directory is `.omp/`, omp's native project directory, so skills CORAL shares under `.omp/skills/` are discovered automatically. Restarts resume the same omp session with `--resume <id>`.
+
+`--no-tools` limits each agent to the listed built-in tools: MCP servers, LSP, extensions and memory configured for your interactive omp sessions are not loaded. User-level settings and skills still apply unless you pick a separate `profile`.
+
+When the CORAL LiteLLM gateway is enabled, `gateway_url` and `gateway_api_key` are exported as `OPENAI_BASE_URL` and `OPENAI_API_KEY`, as for Pi.
+
+Optional `runtime_options`:
+
+```yaml
+agents:
+  runtime: omp
+  runtime_options:
+    command: /path/to/omp                # override binary path
+    thinking: high                       # --thinking (alias: model_reasoning_effort)
+    tools: [read, bash, edit, write, grep, find, glob, web_search]   # the default
+    profile: coral                       # isolated omp profile (own auth, settings, skills)
+    extra_args: ["--max-cost", "20"]     # appended verbatim before the prompt
+```
+
+`agents.max_turns` has no omp equivalent and is ignored.
 
 ## OpenCode
 

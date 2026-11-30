@@ -93,6 +93,7 @@ codex plugin add coral@coral-marketplace
 | [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) | `dsh` |
 | [Cursor Agent](https://cursor.com/docs/cli/overview) | `cursor` |
 | [Kiro](https://kiro.dev) | `kiro` |
+| [omp (oh-my-pi)](https://github.com/can1357/oh-my-pi) | `omp` |
 | [OpenCode](https://github.com/opencode-ai/opencode) | `opencode` |
 | [Pi](https://pi.dev) | `pi` |
 

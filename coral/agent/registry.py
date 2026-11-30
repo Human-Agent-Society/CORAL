@@ -10,6 +10,7 @@ from coral.agent.builtin.codex import CodexRuntime
 from coral.agent.builtin.cursor_agent import CursorAgentRuntime
 from coral.agent.builtin.deepseek_harness import DeepSeekHarnessRuntime
 from coral.agent.builtin.kiro import KiroRuntime
+from coral.agent.builtin.omp import OmpRuntime
 from coral.agent.builtin.opencode import OpenCodeRuntime
 from coral.agent.builtin.pi_agent import PiAgentRuntime
 from coral.agent.runtime import AgentRuntime
@@ -20,6 +21,7 @@ _RUNTIMES: dict[str, type] = {
     "cursor_agent": CursorAgentRuntime,
     "dsh": DeepSeekHarnessRuntime,
     "kiro": KiroRuntime,
+    "omp": OmpRuntime,
     "opencode": OpenCodeRuntime,
     "pi": PiAgentRuntime,
 }
@@ -38,6 +40,7 @@ _ALIASES: dict[str, str] = {
     "deepseek-harness": "dsh",
     "deepseek_harness": "dsh",
     "pi-agent": "pi",
+    "oh-my-pi": "omp",
 }
 
 # Default models per runtime (used when user doesn't specify --model)
@@ -47,6 +50,7 @@ _DEFAULT_MODELS: dict[str, str] = {
     "cursor_agent": "auto",
     "dsh": "deepseek-v4-flash",
     "kiro": "auto",
+    "omp": "sonnet",
     "opencode": "openai/gpt-5",
     "pi": "zai/glm-5.1",
 }
@@ -60,6 +64,7 @@ _RUNTIME_COMMANDS: dict[str, str] = {
     "cursor_agent": "cursor-agent",
     "dsh": "dsh",
     "kiro": "kiro-cli",
+    "omp": "omp",
     "opencode": "opencode",
     "pi": "pi",
 }
