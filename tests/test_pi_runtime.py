@@ -6,6 +6,7 @@ from pathlib import Path
 
 from coral.agent.builtin.pi_agent import PiAgentRuntime, _extract_pi_session_id
 from coral.agent.registry import default_model_for_runtime, get_runtime
+from coral.sandbox.protocol import AgentSandboxSpec
 
 
 class FakeProcess:
@@ -106,3 +107,30 @@ def test_pi_runtime_start_resumes_specific_session(monkeypatch, tmp_path: Path) 
     cmd = calls[0][0]
     assert "--continue" in cmd
     assert cmd[cmd.index("--session") + 1] == "019e4307-ac12-738d-83cf-8d0b8a05bd8d"
+
+
+def test_pi_runtime_start_runs_inside_sandbox(monkeypatch, tmp_path: Path) -> None:
+    calls = []
+
+    def fake_popen(cmd, **kwargs):
+        calls.append((cmd, kwargs))
+        return FakeProcess()
+
+    monkeypatch.setattr("subprocess.Popen", fake_popen)
+    worktree = tmp_path / "worktree"
+    worktree.mkdir()
+    (worktree / ".coral_agent_id").write_text("agent-3")
+
+    PiAgentRuntime().start(
+        worktree_path=worktree,
+        coral_md_path=worktree / "AGENTS.md",
+        prompt="Begin.",
+        sandbox=AgentSandboxSpec(
+            command_prefix=["srt", "--settings", "settings.json", "--"],
+            env={"SSL_CERT_FILE": "/tmp/ca.pem"},
+        ),
+    )
+
+    cmd, kwargs = calls[0]
+    assert cmd[:5] == ["srt", "--settings", "settings.json", "--", "pi"]
+    assert kwargs["env"]["SSL_CERT_FILE"] == "/tmp/ca.pem"
