@@ -138,6 +138,69 @@ def test_registry_rejects_unloadable_entrypoint():
 
 
 # ---------------------------------------------------------------------------
+# Floo provider (hosted backend; SDK/key checks live in validate)
+# ---------------------------------------------------------------------------
+
+
+def test_registry_resolves_builtin_floo():
+    from coral.sandbox.floo import FlooSandbox
+
+    provider = get_sandbox_provider(SandboxConfig(enabled=True, provider="floo"))
+    assert isinstance(provider, FlooSandbox)
+    assert isinstance(provider, SandboxProvider)
+
+
+def test_floo_validate_fails_without_sdk_or_key(monkeypatch):
+    from coral.sandbox.floo import FlooSandbox
+
+    monkeypatch.delenv("FLOO_KEY", raising=False)
+    monkeypatch.delenv("FLOO_API_KEY", raising=False)
+    provider = FlooSandbox(SandboxConfig(enabled=True, provider="floo"))
+    # Either the floo-sandbox SDK is absent (install hint) or it is present
+    # and the missing key is reported — both are actionable RuntimeErrors.
+    with pytest.raises(RuntimeError, match="floo"):
+        provider.validate(AgentConfig())
+
+
+def test_floo_prepare_agent_spec(tmp_path, monkeypatch):
+    from coral.sandbox.floo import FlooSandbox
+
+    monkeypatch.setenv("FLOO_KEY", "test-key")
+    cfg = SandboxConfig(
+        enabled=True, provider="floo", network="allowlist", allowed_domains=["github.com"]
+    )
+    provider = FlooSandbox(cfg)
+    provider.start()
+    spec = provider.prepare_agent(_ctx(_paths(tmp_path)))
+    provider.stop()
+    # The shim is this module run as __main__; the runtime command follows
+    # the "--" separator, and the key travels in env, never in argv.
+    assert spec.command_prefix[1:] == [
+        "-m",
+        "coral.sandbox.floo",
+        "--worktree",
+        str(tmp_path / "agents" / "agent-1"),
+        "--",
+    ]
+    assert spec.env["FLOO_KEY"] == "test-key"
+    assert "test-key" not in " ".join(spec.command_prefix)
+    assert spec.env["CORAL_FLOO_NETWORK"] == "allowlist"
+    assert spec.env["CORAL_FLOO_ALLOWED_DOMAINS"] == "github.com"
+
+
+def test_floo_network_kwargs(monkeypatch):
+    from coral.sandbox.floo import _network_kwargs
+
+    monkeypatch.setenv("CORAL_FLOO_NETWORK", "open")
+    assert _network_kwargs() == {}
+    monkeypatch.setenv("CORAL_FLOO_NETWORK", "allowlist")
+    monkeypatch.setenv("CORAL_FLOO_ALLOWED_DOMAINS", "github.com, *.npmjs.org")
+    assert _network_kwargs() == {
+        "outbound_domain_allowlist": ["github.com", "*.npmjs.org"]
+    }
+
+
+# ---------------------------------------------------------------------------
 # srt settings generation
 # ---------------------------------------------------------------------------
 
