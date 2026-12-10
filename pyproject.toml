@@ -50,6 +50,9 @@ ui = [
     "uvicorn[standard]>=0.30.0",
     "pyyaml>=6.0",
 ]
+floo = [
+    "floo-sandbox>=0.2.0",
+]
 all = [
     "coral[dev,ui]",
 ]

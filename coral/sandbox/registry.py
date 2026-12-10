@@ -15,6 +15,7 @@ from coral.sandbox.protocol import SandboxProvider
 
 _BUILTIN: dict[str, str] = {
     "srt": "coral.sandbox.srt:SrtSandbox",
+    "floo": "coral.sandbox.floo:FlooSandbox",
 }
 
 
