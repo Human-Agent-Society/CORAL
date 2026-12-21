@@ -1,6 +1,6 @@
 ---
 title: Agent Runtimes
-description: Configure DeepSeek Harness, OpenCode, Cursor Agent, and Kiro as CORAL agent runtimes.
+description: Configure Antigravity, DeepSeek Harness, OpenCode, Cursor Agent, and Kiro as CORAL agent runtimes.
 ---
 
 
@@ -10,10 +10,49 @@ CORAL works with any coding agent that can run as a subprocess. Pick the runtime
 |-----------------|--------------------------------|---------------------------|
 | Claude Code     | `claude_code` (default)        | Anthropic API key         |
 | Codex           | `codex`                        | OpenAI auth               |
+| Antigravity     | `antigravity` (alias: `agy`)   | `agy login` once          |
 | DeepSeek Harness | `dsh`                         | `DEEPSEEK_API_KEY`        |
 | OpenCode        | `opencode`                     | `opencode.json` in seed   |
 | Cursor Agent    | `cursor` (alias: `cursor_agent`) | `cursor-agent login` once |
 | Kiro            | `kiro`                         | `kiro-cli` setup          |
+
+## Antigravity
+
+Install the [Antigravity CLI](https://antigravity.google/docs/cli/reference) (`agy`) and sign in once:
+
+```bash
+agy login
+```
+
+Point your task at it:
+
+```yaml
+agents:
+  runtime: antigravity     # alias: agy, google-antigravity
+  model: auto              # or any model slug from `agy models`
+```
+
+CORAL runs `agy -p <prompt> --output-format stream-json --dangerously-skip-permissions [--model] [--effort] [--conversation <id>]`, writes task instructions to `AGENTS.md`, and symlinks shared state under `.agents/`. It also writes `.agents/settings.json` (passed via `--settings`) to deny bare `git` commands, `.coral/private/` access, and web URL tools when `agents.research` is `false`. Sessions resume automatically via `--conversation <id>` using the `conversation_id` from the NDJSON stream.
+
+Optional `runtime_options`:
+
+```yaml
+agents:
+  runtime: antigravity
+  runtime_options:
+    command: /usr/local/bin/agy  # override binary path
+    effort: high                 # --effort none|low|medium|high|xhigh|max
+    mode: auto                   # --mode accept-edits|auto|plan
+    agent: my-agent              # --agent <name>
+    add_dirs: [/extra/path]      # repeatable --add-dir
+    sandbox: true                # --sandbox
+    no_server: true              # --no-server
+    disable_slash_commands: true # --disable-slash-commands
+    print_timeout: 15m           # --print-timeout
+    settings: ./settings.json    # override --settings file or inline JSON
+```
+
+> **Note:** Antigravity uses its own Google Account or Google Cloud authentication (`agy login`) and does **not** route through the LiteLLM gateway.
 
 ## DeepSeek Harness
 

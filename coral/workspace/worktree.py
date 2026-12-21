@@ -126,6 +126,7 @@ def setup_git_exclude(worktree_path: Path) -> None:
         ".coral_island",
         "CLAUDE.md",
         "AGENTS.md",
+        ".agents/",
         ".claude/",
         ".codex/",
         ".cursor/",
@@ -708,6 +709,40 @@ def setup_cursor_settings(
     )
 
     (rules_dir / "coral.mdc").write_text(rules_md, encoding="utf-8")
+
+
+def setup_antigravity_settings(
+    worktree_path: Path,
+    coral_dir: Path,
+    *,
+    research: bool = True,
+    gateway_url: str | None = None,  # noqa: ARG001
+    gateway_api_key: str | None = None,  # noqa: ARG001
+    island_id: str | int | None = None,  # noqa: ARG001
+) -> None:
+    """Write `.agents/settings.json` with CORAL deny rules for `agy --settings`.
+
+    Antigravity enforces `permissions.deny` even under
+    `--dangerously-skip-permissions`, so this blocks direct `git` commands,
+    reads/writes under `.coral/private/` (deny read implies deny write), and
+    web URL tools when `agents.research` is disabled.
+    """
+    agents_dir = worktree_path / ".agents"
+    agents_dir.mkdir(exist_ok=True)
+
+    private_dir = str(coral_dir.resolve() / "private")
+    deny_rules: list[str] = [
+        "command(git)",
+        f"read_file({private_dir})",
+    ]
+    if not research:
+        deny_rules.extend(["read_url(*)", "execute_url(*)", "download_url(*)"])
+
+    settings = {"permissions": {"deny": deny_rules}}
+    (agents_dir / "settings.json").write_text(
+        json.dumps(settings, indent=2) + "\n",
+        encoding="utf-8",
+    )
 
 
 def setup_worktree_env(worktree_path: Path, setup_commands: list[str]) -> None:

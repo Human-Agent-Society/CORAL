@@ -78,6 +78,7 @@ from coral.workspace import (
     create_project,
     repoint_shared_state,
     seed_agent_role,
+    setup_antigravity_settings,
     setup_claude_settings,
     setup_codex_settings,
     setup_cursor_settings,
@@ -651,6 +652,15 @@ class AgentManager:
             )
         elif shared_dir_name == ".cursor":
             setup_cursor_settings(
+                worktree_path,
+                coral_dir=self.paths.coral_dir,
+                research=self.config.agents.research,
+                gateway_url=gateway_url,
+                gateway_api_key=gateway_api_key,
+                island_id=island_id,
+            )
+        elif shared_dir_name == ".agents":
+            setup_antigravity_settings(
                 worktree_path,
                 coral_dir=self.paths.coral_dir,
                 research=self.config.agents.research,
@@ -2953,6 +2963,15 @@ def _refresh_runtime_settings(
         )
     elif shared_dir_name == ".cursor":
         setup_cursor_settings(
+            worktree_path,
+            coral_dir=coral_dir,
+            research=research,
+            gateway_url=gateway_url,
+            gateway_api_key=gateway_api_key,
+            island_id=island_id,
+        )
+    elif shared_dir_name == ".agents":
+        setup_antigravity_settings(
             worktree_path,
             coral_dir=coral_dir,
             research=research,

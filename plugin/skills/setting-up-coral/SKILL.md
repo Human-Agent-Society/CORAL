@@ -13,7 +13,7 @@ After installing the `coral` CLI, the one-time machine setup is **registering wh
 
 Tasks then reference a binding by name (`agents.binding: claude-opus`) instead of repeating runtime/model in every `task.yaml`. This keeps `task.yaml` portable (topology: how many agents, which roles) and machine-specific details (which CLIs are installed here) in a user-level file that's never committed.
 
-> Bindings store **no credentials.** Authentication stays with each runtime's native login (`claude`, `codex`, `cursor-agent login`, `kiro-cli` setup). `coral setup` only records runtime/command/model metadata. If a run fails to auth, fix it via the runtime's own login, not coral.
+> Bindings store **no credentials.** Authentication stays with each runtime's native login (`agy login`, `claude`, `codex`, `cursor-agent login`, `kiro-cli` setup). `coral setup` only records runtime/command/model metadata. If a run fails to auth, fix it via the runtime's own login, not coral.
 
 ## 1. Detect + create bindings (the fast path)
 
@@ -21,7 +21,7 @@ Tasks then reference a binding by name (`agents.binding: claude-opus`) instead o
 coral setup
 ```
 
-Scans `PATH` for every supported runtime (`claude`, `codex`, `cursor-agent`, `opencode`, `kiro-cli`, `pi`), prints a detection report (✓ = found), then offers a numbered wizard. For each pick it asks for a **binding name**, **model**, and an optional **role-seed file**. After each one it asks "Add another binding for X?" — say yes to make several bindings for the same runtime (e.g. `claude-opus` and `claude-sonnet`). The **first** binding created becomes the default.
+Scans `PATH` for every supported runtime (`agy`, `claude`, `codex`, `cursor-agent`, `dsh`, `opencode`, `kiro-cli`, `pi`), prints a detection report (✓ = found), then offers a numbered wizard. For each pick it asks for a **binding name**, **model**, and an optional **role-seed file**. After each one it asks "Add another binding for X?" — say yes to make several bindings for the same runtime (e.g. `claude-opus` and `claude-sonnet`). The **first** binding created becomes the default.
 
 - `coral setup --non-interactive` — just print the detection report (CI / piping); creates nothing.
 
@@ -35,7 +35,7 @@ coral setup agent --name codex-high  --runtime codex --option model_reasoning_ef
 coral setup agent --name claude-opus --runtime claude_code --model opus --default   # make it the default
 ```
 
-`--runtime` accepts a builtin (`claude_code | codex | cursor_agent | opencode | kiro`) or a custom `module.path:ClassName`. Re-running with an existing `--name` updates that binding. Each `coral setup agent` finishes with a lightweight `doctor` pass on that binding.
+`--runtime` accepts a builtin (`antigravity | claude_code | codex | cursor_agent | dsh | opencode | kiro | pi`) or a custom `module.path:ClassName`. Re-running with an existing `--name` updates that binding. Each `coral setup agent` finishes with a lightweight `doctor` pass on that binding.
 
 ## 3. Validate before running
 
@@ -76,6 +76,7 @@ Bindings store **no credentials** — each runtime owns its own login. The hello
 
 | Runtime | `--runtime` | Log in with |
 |---|---|---|
+| Antigravity | `antigravity` | `agy login` |
 | Claude Code | `claude_code` | `claude` (interactive login) |
 | Codex | `codex` | `codex` login flow |
 | Cursor Agent | `cursor_agent` | `cursor-agent login` |

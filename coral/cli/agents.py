@@ -635,6 +635,12 @@ _PING_PROMPT = "Reply with just the word: ok"
 # Per-runtime non-interactive invocation. None ⇒ runtime has no clean
 # non-interactive mode; ping is skipped with "not implemented".
 _RUNTIME_PING_CMD: dict[str, Callable[[str, str], list[str]]] = {
+    "antigravity": lambda cmd, model: [
+        cmd,
+        "-p",
+        _PING_PROMPT,
+        *(["--model", model] if model and model != "auto" else []),
+    ],
     "claude_code": lambda cmd, model: [cmd, "-p", _PING_PROMPT, "--model", model],
     "codex": lambda cmd, _model: [cmd, "exec", _PING_PROMPT],
     "cursor_agent": lambda cmd, _model: [cmd, "--print", _PING_PROMPT],
