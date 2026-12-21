@@ -81,7 +81,7 @@ def cmd_init(args: argparse.Namespace) -> None:
         f"\n"
         f"agents:\n"
         f"  count: 1\n"
-        f"  runtime: claude_code         # claude_code | codex | cursor | kiro | opencode | 'pkg.module:Cls' for a custom runtime\n"
+        f"  runtime: claude_code         # antigravity | claude_code | codex | cursor | dsh | kiro | opencode | pi | 'pkg.module:Cls'\n"
         f"\n"
         f"workspace:\n"
         f'  repo_path: "./seed"          # relative to where you run `coral start`\n',

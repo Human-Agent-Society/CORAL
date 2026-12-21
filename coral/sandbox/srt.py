@@ -218,6 +218,8 @@ def _runtime_home_paths(shared_dir_name: str) -> list[str]:
         paths += [str(home / ".claude.json"), str(home / ".claude.json.backup")]
     elif shared_dir_name == ".opencode":
         paths += [str(home / ".config" / "opencode"), str(home / ".opencode")]
+    elif shared_dir_name == ".agents":
+        paths += [str(home / ".gemini")]
     return paths
 
 

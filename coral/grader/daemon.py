@@ -352,6 +352,7 @@ def _build_feedback(bundle: Any) -> str:
 # the runtime isn't registered in coral.agent.registry (e.g. custom entrypoint
 # runtimes). Mirrors the .shared_dir_name contract in coral/agent/runtime.py.
 _DEFAULT_SHARED_DIR_BY_RUNTIME: dict[str, str] = {
+    "antigravity": ".agents",
     "claude_code": ".claude",
     "codex": ".codex",
     "opencode": ".opencode",

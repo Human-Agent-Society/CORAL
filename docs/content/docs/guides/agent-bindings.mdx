@@ -25,7 +25,7 @@ resolved agent specs. Existing task configs keep working unchanged.
 <Callout type="warn">
 Bindings never store API keys, OAuth tokens, or provider credentials. Runtime
 authentication is owned by the runtime-native login flows (`claude`, `codex`,
-`cursor-agent login`, `kiro-cli` setup). `coral setup agent` only records
+`agy login`, `cursor-agent login`, `kiro-cli` setup). `coral setup agent` only records
 runtime / command / model metadata.
 </Callout>
 
@@ -59,7 +59,7 @@ agents:
 ## Creating a binding
 
 The fastest path is `coral setup` with no subcommand — it scans `PATH` for
-every supported runtime CLI (`claude`, `codex`, `dsh`, `cursor-agent`,
+every supported runtime CLI (`agy`, `claude`, `codex`, `dsh`, `cursor-agent`,
 `opencode`, `kiro-cli`, `pi`) and offers an interactive numbered-selection wizard:
 
 ```bash

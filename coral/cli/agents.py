@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from coral.agent.registry import (
+    canonical_runtime_name,
     default_command_for_runtime,
     default_model_for_runtime,
     detect_available_runtimes,
@@ -635,6 +636,12 @@ _PING_PROMPT = "Reply with just the word: ok"
 # Per-runtime non-interactive invocation. None ⇒ runtime has no clean
 # non-interactive mode; ping is skipped with "not implemented".
 _RUNTIME_PING_CMD: dict[str, Callable[[str, str], list[str]]] = {
+    "antigravity": lambda cmd, model: [
+        cmd,
+        "-p",
+        _PING_PROMPT,
+        *(["--model", model] if model and model != "auto" else []),
+    ],
     "claude_code": lambda cmd, model: [cmd, "-p", _PING_PROMPT, "--model", model],
     "codex": lambda cmd, _model: [cmd, "exec", _PING_PROMPT],
     "cursor_agent": lambda cmd, _model: [cmd, "--print", _PING_PROMPT],
@@ -651,13 +658,14 @@ def _try_ping(runtime: str, command: str, model: str, timeout: float) -> tuple[b
     Failure modes (each surfaced in ``detail``): unsupported runtime, missing
     command/model, timeout, non-zero exit, empty stdout.
     """
-    builder = _RUNTIME_PING_CMD.get(runtime)
+    canonical = canonical_runtime_name(runtime)
+    builder = _RUNTIME_PING_CMD.get(canonical)
     if builder is None:
         return False, f"live ping not implemented for runtime {runtime!r}"
     if not command:
         return False, "no CLI command resolved"
     # Some runtimes embed the model in the command; missing model is fatal there.
-    needs_model = runtime in ("claude_code", "opencode")
+    needs_model = canonical in ("claude_code", "opencode")
     if needs_model and not model:
         return False, "no model configured for this binding"
 
