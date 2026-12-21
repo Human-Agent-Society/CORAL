@@ -2758,6 +2758,14 @@ def _session_exists(session_id: str, coral_dir: Path | None = None) -> bool:
                 continue
             if (project_dir / f"{session_id}.jsonl").exists():
                 return True
+
+    # Check Antigravity CLI / App local conversation stores
+    for candidate in (
+        Path.home() / ".gemini" / "antigravity-cli" / "conversations" / f"{session_id}.db",
+        Path.home() / ".gemini" / "antigravity" / "conversations" / f"{session_id}.pb",
+    ):
+        if candidate.exists():
+            return True
     return False
 
 

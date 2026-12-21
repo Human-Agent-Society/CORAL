@@ -112,14 +112,14 @@ def _summarize_tool_input(tool_name: str, tool_input: dict) -> str:
     if not isinstance(tool_input, dict):
         return str(tool_input)[:200]
 
-    if tool_name in ("Read", "read_file"):
-        return tool_input.get("file_path", tool_input.get("path", ""))
-    elif tool_name in ("Edit", "edit_file"):
-        return tool_input.get("file_path", tool_input.get("path", ""))
-    elif tool_name in ("Write", "write_file"):
-        return tool_input.get("file_path", tool_input.get("path", ""))
-    elif tool_name in ("Bash", "bash"):
-        cmd = tool_input.get("command", "")
+    if tool_name in ("Read", "read_file", "view_file"):
+        return tool_input.get("file_path", tool_input.get("path", tool_input.get("Path", "")))
+    elif tool_name in ("Edit", "edit_file", "replace_file_content", "multi_replace_file_content"):
+        return tool_input.get("file_path", tool_input.get("path", tool_input.get("Path", "")))
+    elif tool_name in ("Write", "write_file", "write_to_file"):
+        return tool_input.get("file_path", tool_input.get("path", tool_input.get("Path", "")))
+    elif tool_name in ("Bash", "bash", "run_command"):
+        cmd = tool_input.get("command", tool_input.get("CommandLine", ""))
         return cmd[:200] if cmd else ""
     elif tool_name in ("Grep", "grep"):
         return f"/{tool_input.get('pattern', '')}/ in {tool_input.get('path', '.')}"
@@ -181,6 +181,7 @@ def parse_log_file(path: Path, offset: int = 0) -> tuple[list[LogTurn], int, Ses
     current_turn: LogTurn | None = None
     turn_index = 0
     session_meta: SessionMeta | None = None
+    agy_text_buf: dict[int, list[str]] = {}
 
     with open(path, encoding="utf-8", errors="replace") as f:
         if offset > 0:
@@ -395,6 +396,118 @@ def parse_log_file(path: Path, offset: int = 0) -> tuple[list[LogTurn], int, Ses
                     current_turn = LogTurn(index=turn_index)
                     turn_index += 1
                 current_turn.entries.append(entry)
+
+            elif not msg_type and obj.get("event"):
+                # Antigravity CLI (`agy`) stream-json events: init, step_update, result
+                event = obj.get("event", "")
+                if event == "init":
+                    init_data = obj.get("init") or {}
+                    model = init_data.get("model", "")
+                    entry = LogEntry(
+                        type="system",
+                        content=f"Session started (model: {model})" if model else "Session started",
+                        details={
+                            "session_id": obj.get("conversation_id", ""),
+                            "model": model,
+                            "tools": init_data.get("tools", []),
+                        },
+                    )
+                    if current_turn is None:
+                        current_turn = LogTurn(index=turn_index)
+                        turn_index += 1
+                    current_turn.entries.append(entry)
+
+                elif event == "step_update":
+                    step = obj.get("step_update") or {}
+                    step_type = step.get("step_type", "")
+                    state = step.get("state", "")
+                    step_idx = step.get("step_index")
+
+                    if step_type == "agent_response":
+                        delta = step.get("text_delta", "")
+                        if delta and isinstance(step_idx, int):
+                            agy_text_buf.setdefault(step_idx, []).append(delta)
+                        if state == "DONE":
+                            text = (
+                                "".join(agy_text_buf.pop(step_idx, []))
+                                if isinstance(step_idx, int)
+                                else delta
+                            )
+                            usage = step.get("usage") or {}
+                            parsed_usage = (
+                                {
+                                    "input_tokens": usage.get("input_tokens", 0),
+                                    "output_tokens": usage.get("output_tokens", 0),
+                                    "cache_creation": 0,
+                                    "cache_read": usage.get("cache_read_tokens", 0),
+                                }
+                                if usage
+                                else {}
+                            )
+                            if current_turn and current_turn.entries:
+                                turns.append(current_turn)
+                            current_turn = LogTurn(index=turn_index, usage=parsed_usage)
+                            turn_index += 1
+                            if text.strip():
+                                current_turn.entries.append(LogEntry(type="text", content=text))
+
+                    elif step_type == "tool" and state in ("DONE", "ERROR"):
+                        info = step.get("tool_info") or {}
+                        name = info.get("name") or step.get("tool_name") or "unknown"
+                        params = info.get("parameters") or {}
+                        if current_turn is None:
+                            current_turn = LogTurn(index=turn_index)
+                            turn_index += 1
+                        current_turn.entries.append(
+                            LogEntry(
+                                type="tool_call",
+                                content=name,
+                                details={"input_summary": _summarize_tool_input(name, params)},
+                            )
+                        )
+                        if info.get("error"):
+                            err = info["error"]
+                            msg = (
+                                err.get("message", str(err)) if isinstance(err, dict) else str(err)
+                            )
+                            current_turn.entries.append(
+                                LogEntry(type="error", content=_truncate(msg))
+                            )
+                        elif info.get("output") is not None:
+                            current_turn.entries.append(
+                                LogEntry(
+                                    type="tool_result",
+                                    content=_truncate(str(info["output"])),
+                                )
+                            )
+
+                elif event == "result":
+                    res = obj.get("result") or {}
+                    dur_s = res.get("duration_seconds")
+                    dur_ms = int(dur_s * 1000) if isinstance(dur_s, int | float) else None
+                    stop_reason = res.get("finished_reason") or res.get("status", "")
+                    session_meta = SessionMeta(
+                        duration_ms=dur_ms,
+                        num_turns=res.get("num_turns"),
+                        stop_reason=stop_reason,
+                        session_id=res.get("conversation_id", ""),
+                        usage=res.get("usage") or {},
+                    )
+                    content = str(res.get("response") or res.get("error") or "")[:500]
+                    if current_turn is None:
+                        current_turn = LogTurn(index=turn_index)
+                        turn_index += 1
+                    current_turn.entries.append(
+                        LogEntry(
+                            type="result",
+                            content=content,
+                            details={
+                                "duration_ms": dur_ms,
+                                "num_turns": res.get("num_turns"),
+                                "stop_reason": stop_reason,
+                            },
+                        )
+                    )
 
     # Append the last turn
     if current_turn and current_turn.entries:

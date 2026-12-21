@@ -52,7 +52,7 @@ agents:
     settings: ./settings.json    # override --settings file or inline JSON
 ```
 
-> **Note:** Antigravity uses its own Google Account or Google Cloud authentication (`agy login`) and does **not** route through the LiteLLM gateway.
+> **Note:** Antigravity uses its own Google Account or Google Cloud authentication (`agy login`) and does **not** route through the LiteLLM gateway. Avoid pairing `effort` with a model slug that already encodes a different effort suffix (for example, `gemini-4-hydrogen-medium` with `effort: low`), as `agy` rejects conflicting selections.
 
 ## DeepSeek Harness
 

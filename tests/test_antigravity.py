@@ -15,16 +15,19 @@ from coral.agent.builtin.antigravity import (
     AntigravityRuntime,
     _extract_antigravity_session_id,
 )
+from coral.agent.manager import _session_exists
 from coral.agent.registry import (
+    canonical_runtime_name,
     default_command_for_runtime,
     default_model_for_runtime,
     get_runtime,
 )
 from coral.agent.runtime import AgentRuntime
-from coral.cli.agents import _RUNTIME_PING_CMD
+from coral.cli.agents import _RUNTIME_PING_CMD, _try_ping
 from coral.grader.daemon import _append_eval_logs_hint
 from coral.sandbox.protocol import AgentSandboxSpec
 from coral.sandbox.srt import _runtime_home_paths
+from coral.web.logs import parse_log_file
 from coral.workspace.worktree import setup_antigravity_settings, setup_git_exclude
 
 
@@ -360,3 +363,51 @@ def test_integration_hooks_cover_antigravity(tmp_path: Path) -> None:
         "--model",
         "gemini-4-neon-xhigh",
     ]
+
+
+def test_try_ping_resolves_antigravity_aliases(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: list[list[str]] = []
+
+    def fake_run(argv: list[str], **_kwargs: Any) -> subprocess.CompletedProcess[str]:
+        seen.append(argv)
+        return subprocess.CompletedProcess(argv, 0, stdout="ok\n", stderr="")
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    assert canonical_runtime_name("agy") == "antigravity"
+    ok, detail = _try_ping("agy", "agy", "auto", 30)
+    assert ok is True
+    assert "'ok'" in detail
+    assert seen == [["agy", "-p", "Reply with just the word: ok"]]
+
+
+def test_session_exists_finds_antigravity_conversations(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    assert _session_exists("conv-abc") is False
+
+    conv_db = tmp_path / ".gemini" / "antigravity-cli" / "conversations" / "conv-abc.db"
+    conv_db.parent.mkdir(parents=True)
+    conv_db.write_bytes(b"")
+    assert _session_exists("conv-abc") is True
+
+
+def test_web_log_parser_reads_antigravity_stream_json(tmp_path: Path) -> None:
+    log = tmp_path / "agent-1.0.log"
+    log.write_text(
+        '{"event":"init","conversation_id":"c1","init":{"model":"gemini-4-hydrogen-low","tools":["run_command"]}}\n'
+        '{"event":"step_update","step_update":{"step_index":1,"state":"ACTIVE","step_type":"agent_response","text_delta":"Hel"}}\n'
+        '{"event":"step_update","step_update":{"step_index":1,"state":"DONE","step_type":"agent_response","text_delta":"lo","usage":{"input_tokens":100,"output_tokens":10,"cache_read_tokens":50}}}\n'
+        '{"event":"step_update","step_update":{"step_index":2,"state":"DONE","step_type":"tool","tool_name":"run_command","tool_info":{"name":"run_command","parameters":{"CommandLine":"coral eval -m test"},"output":"ok"}}}\n'
+        '{"event":"result","result":{"conversation_id":"c1","status":"SUCCESS","response":"Hello","duration_seconds":2.5,"num_turns":1,"usage":{"input_tokens":100,"output_tokens":10}}}\n',
+        encoding="utf-8",
+    )
+    turns, _offset, meta = parse_log_file(log)
+    entries = [e for t in turns for e in t.entries]
+    assert [e.type for e in entries] == ["system", "text", "tool_call", "tool_result", "result"]
+    assert entries[1].content == "Hello"
+    assert entries[2].details["input_summary"] == "coral eval -m test"
+    assert meta is not None
+    assert meta.session_id == "c1"
+    assert meta.duration_ms == 2500
+    assert meta.num_turns == 1

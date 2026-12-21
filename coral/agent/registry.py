@@ -107,6 +107,11 @@ def _load_entrypoint(spec: str) -> type:
     return cls
 
 
+def canonical_runtime_name(name: str) -> str:
+    """Resolve a runtime alias to its canonical registry name."""
+    return _ALIASES.get(name, name)
+
+
 def get_runtime(name: str) -> AgentRuntime:
     """Get a runtime instance by name.
 
@@ -114,7 +119,7 @@ def get_runtime(name: str) -> AgentRuntime:
     custom entrypoints of the form 'module.path:ClassName' — the entrypoint
     is imported on first use and cached in `_RUNTIMES`.
     """
-    canonical = _ALIASES.get(name, name)
+    canonical = canonical_runtime_name(name)
     cls = _RUNTIMES.get(canonical)
     if cls is None and _is_entrypoint(canonical):
         cls = _load_entrypoint(canonical)
